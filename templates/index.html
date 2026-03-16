@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Human Centric Security Demo</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+<h2>Secure Payment Demo</h2>
+
+<div class="container">
+
+<label>UPI ID</label>
+<input id="upi" type="text" placeholder="example@upi">
+
+<label>Amount</label>
+<input id="amount" type="number" placeholder="Enter amount">
+
+<button id="confirm">Confirm Payment</button>
+
+<p id="risk"></p>
+
+<!-- Risk meter -->
+<div style="width:100%;background:#ddd;height:20px;border-radius:10px;">
+<div id="riskbar" style="height:20px;width:0;background:red;border-radius:10px;"></div>
+</div>
+
+</div>
+
+<script>
+
+let startTime = null;
+let clicks = 0;
+
+const amountInput = document.getElementById("amount");
+const confirmBtn = document.getElementById("confirm");
+const riskText = document.getElementById("risk");
+const riskBar = document.getElementById("riskbar");
+
+// Start timing when user focuses
+amountInput.addEventListener("focus", ()=>{
+    startTime = Date.now();
+});
+
+// Reset click count when user edits amount
+amountInput.addEventListener("input", ()=>{
+    clicks = 0;
+});
+
+confirmBtn.addEventListener("click", ()=>{
+
+    if(!startTime){
+        riskText.innerHTML = "Enter amount first.";
+        return;
+    }
+
+    clicks++;
+
+    const typingTime = (Date.now() - startTime) / 1000;
+    const amount = amountInput.value;
+
+    fetch("/analyze",{
+        method:"POST",
+        headers:{
+            "Content-Type":"application/json"
+        },
+        body:JSON.stringify({
+            typing_time: typingTime,
+            clicks: clicks,
+            amount: amount
+        })
+    })
+    .then(res=>res.json())
+    .then(data=>{
+
+        const score = data.risk_score;
+        const level = data.risk_level;
+
+        riskText.innerHTML =
+        "Risk Score: " + score + " | Risk Level: " + level;
+
+        // update risk meter
+        riskBar.style.width = (score * 30) + "%";
+
+        if(level === "HIGH"){
+            riskText.style.color = "red";
+            riskBar.style.background = "red";
+        }
+        else if(level === "MEDIUM"){
+            riskText.style.color = "orange";
+            riskBar.style.background = "orange";
+        }
+        else{
+            riskText.style.color = "green";
+            riskBar.style.background = "green";
+        }
+
+    });
+
+});
+
+</script>
+
+</body>
+</html>
